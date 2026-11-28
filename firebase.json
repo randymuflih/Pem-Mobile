@@ -1,0 +1,22 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "perpustakaan-mini-b1533",
+          "appId": "1:423066539657:android:5b03587cd4c980d2ce1858",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "perpustakaan-mini-b1533",
+          "configurations": {
+            "android": "1:423066539657:android:5b03587cd4c980d2ce1858",
+            "web": "1:423066539657:web:ae74629e304690dcce1858"
+          }
+        }
+      }
+    }
+  }
+}

@@ -36,6 +36,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.5+1
 
+  # Versi Firebase dikunci ke rilis yang cocok dengan Flutter 3.27 dan
+  # Kotlin 1.8 di project ini. Versi yang lebih baru butuh Kotlin 2.x.
+  firebase_core: 3.8.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

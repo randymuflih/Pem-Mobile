@@ -1,6 +1,22 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-void main() {
+import 'firebase_options.dart';
+
+/// Titik awal aplikasi.
+///
+/// Firebase dinyalakan lebih dulu sebelum aplikasi tampil, karena
+/// Authentication dan Firestore membutuhkan koneksi ke project Firebase.
+Future<void> main() async {
+  // Wajib dipanggil sebelum kode async apa pun di main().
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Konfigurasi project (Android/Web) dibuat otomatis oleh `flutterfire configure`
+  // dan disimpan di lib/firebase_options.dart.
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const MyApp());
 }
 
