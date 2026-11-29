@@ -14,8 +14,8 @@ class AuthException implements Exception {
 ///
 /// Class ini hanya berisi daftar fungsi tanpa isi (abstract). Isinya dibuat
 /// oleh class lain, misalnya:
-/// - `LocalAuthRepository`   : data disimpan di memori (untuk sementara/testing)
-/// - `SupabaseAuthRepository`: data disimpan di database cloud (tahap berikutnya)
+/// - `LocalAuthRepository`   : data disimpan di memori (untuk testing)
+/// - `FirebaseAuthRepository`: memakai Firebase Authentication dan Firestore
 ///
 /// Dengan cara ini, Provider dan UI tidak perlu diubah saat sumber data diganti.
 abstract class AuthRepository {
