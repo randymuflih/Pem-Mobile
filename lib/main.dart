@@ -4,15 +4,17 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'firebase_options.dart';
 import 'repositories/firebase/firebase_auth_repository.dart';
-import 'repositories/local/local_book_repository.dart';
-import 'repositories/local/local_loan_repository.dart';
+import 'repositories/firebase/firestore_book_repository.dart';
+import 'repositories/firebase/firestore_loan_repository.dart';
 
 /// Titik awal aplikasi.
 ///
 /// Di sini ditentukan sumber data yang dipakai:
 /// - Login dan daftar memakai Firebase Authentication.
-/// - Data buku dan peminjaman masih lokal (di memori) untuk sementara,
-///   lalu dipindahkan ke Firestore di langkah berikutnya.
+/// - Data pengguna, buku, dan peminjaman disimpan di Cloud Firestore.
+///
+/// Versi lokal (di memori) tetap ada di `repositories/local/` dan dipakai
+/// oleh test, jadi test tidak butuh internet.
 Future<void> main() async {
   // Wajib dipanggil sebelum kode async apa pun di main().
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,14 +29,11 @@ Future<void> main() async {
   final authRepository = FirebaseAuthRepository();
   await authRepository.restoreSession();
 
-  // BookRepository dipakai bersama karena LoanRepository perlu mengubah stok buku.
-  final bookRepository = LocalBookRepository();
-
   runApp(
     PerpustakaanApp(
       authRepository: authRepository,
-      bookRepository: bookRepository,
-      loanRepository: LocalLoanRepository(bookRepository: bookRepository),
+      bookRepository: FirestoreBookRepository(),
+      loanRepository: FirestoreLoanRepository(),
     ),
   );
 }
