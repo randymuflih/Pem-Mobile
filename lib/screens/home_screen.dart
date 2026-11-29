@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'admin/manage_books_screen.dart';
 import 'catalog_screen.dart';
+import 'loans/loan_list_screen.dart';
 import 'profile_screen.dart';
 
 /// Satu menu di navigasi bawah: ikon, label, dan halaman yang ditampilkan.
@@ -24,8 +25,8 @@ class _MenuItem {
 /// Halaman utama setelah login.
 ///
 /// Authorization di sisi UI: daftar menu dibedakan berdasarkan role.
-/// - Anggota : Katalog, Profil
-/// - Admin   : Katalog, Kelola Buku, Profil
+/// - Anggota : Katalog, Pinjaman Saya, Profil
+/// - Admin   : Katalog, Kelola Buku, Peminjaman, Profil
 ///
 /// Menyembunyikan menu saja tidak cukup untuk keamanan. Aturan akses tetap
 /// dicek lagi di provider (`BookProvider._ensureAdmin`) dan di Firestore
@@ -55,6 +56,14 @@ class _HomeScreenState extends State<HomeScreen> {
           label: 'Kelola Buku',
           page: ManageBooksScreen(),
         ),
+      // Halaman yang sama untuk kedua role; isinya dibedakan oleh
+      // LoanProvider (admin: semua pinjaman, anggota: miliknya sendiri).
+      _MenuItem(
+        icon: Icons.assignment_outlined,
+        selectedIcon: Icons.assignment,
+        label: isAdmin ? 'Peminjaman' : 'Pinjaman Saya',
+        page: const LoanListScreen(),
+      ),
       const _MenuItem(
         icon: Icons.person_outline,
         selectedIcon: Icons.person,

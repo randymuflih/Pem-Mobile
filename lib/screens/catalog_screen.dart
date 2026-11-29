@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/book.dart';
+import '../providers/auth_provider.dart';
 import '../providers/book_provider.dart';
+import '../providers/loan_provider.dart';
 
 /// Katalog buku: daftar semua buku beserta stok yang tersedia.
-/// Bisa dibuka oleh admin maupun anggota.
+/// Bisa dibuka oleh admin maupun anggota. Tombol Pinjam hanya untuk anggota.
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
 
@@ -99,32 +101,68 @@ class _CatalogScreenState extends State<CatalogScreen> {
             : 'Tidak ada buku yang cocok dengan "${provider.query}".',
       );
     }
+    // Authorization di UI: hanya anggota yang melihat tombol Pinjam.
+    final isAdmin = context.select<AuthProvider, bool>((a) => a.isAdmin);
+
     return ListView.separated(
       // Agar tetap bisa ditarik untuk refresh walau daftar pendek.
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: books.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (_, i) => _BookTile(book: books[i]),
+      itemBuilder: (_, i) => _BookTile(
+        book: books[i],
+        action: isAdmin ? null : _BorrowButton(book: books[i]),
+      ),
     );
   }
 }
 
 class _BookTile extends StatelessWidget {
-  const _BookTile({required this.book});
+  const _BookTile({required this.book, this.action});
 
   final Book book;
+
+  /// Tombol di sisi kanan (tombol Pinjam untuk anggota).
+  /// Jika kosong (admin), sisi kanan menampilkan chip stok.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final available = book.isAvailable;
+    final leading = CircleAvatar(
+      backgroundColor: scheme.primaryContainer,
+      foregroundColor: scheme.onPrimaryContainer,
+      child: const Icon(Icons.book),
+    );
+
+    if (action != null) {
+      // Anggota: stok pindah ke baris kedua supaya ada tempat untuk tombol.
+      return ListTile(
+        leading: leading,
+        title: Text(book.title),
+        subtitle: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${book.author} · '),
+              TextSpan(
+                text: available
+                    ? 'Tersedia ${book.available}/${book.stock}'
+                    : 'Habis',
+                style: TextStyle(
+                  color: available ? scheme.primary : scheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        trailing: action,
+      );
+    }
 
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
-        child: const Icon(Icons.book),
-      ),
+      leading: leading,
       title: Text(book.title),
       subtitle: Text(book.author),
       trailing: Chip(
@@ -140,6 +178,59 @@ class _BookTile extends StatelessWidget {
         side: BorderSide.none,
         visualDensity: VisualDensity.compact,
       ),
+    );
+  }
+}
+
+/// Tombol pinjam untuk anggota. Ada tiga keadaan:
+/// - buku sedang dipinjam user ini : chip "Dipinjam" (tidak bisa pinjam dua kali)
+/// - stok tersedia                 : tombol "Pinjam" aktif
+/// - stok habis                    : tombol "Pinjam" nonaktif
+class _BorrowButton extends StatelessWidget {
+  const _BorrowButton({required this.book});
+
+  final Book book;
+
+  /// Meminjam buku, lalu memuat ulang daftar buku
+  /// agar jumlah "tersedia" langsung berkurang di layar.
+  Future<void> _borrow(BuildContext context) async {
+    // Ambil semua yang butuh context sebelum `await`.
+    final loanProvider = context.read<LoanProvider>();
+    final bookProvider = context.read<BookProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final success = await loanProvider.borrow(book);
+    // Dimuat ulang juga saat gagal, misalnya stok baru saja habis
+    // karena dipinjam anggota lain.
+    await bookProvider.loadBooks();
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Berhasil meminjam "${book.title}".'
+              : loanProvider.errorMessage ?? 'Gagal meminjam buku.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // watch: tombol ikut berubah setelah pinjam/kembali.
+    final loans = context.watch<LoanProvider>();
+
+    if (loans.isBorrowing(book.id)) {
+      return const Chip(
+        label: Text('Dipinjam'),
+        visualDensity: VisualDensity.compact,
+      );
+    }
+    return FilledButton.tonal(
+      key: Key('borrow_${book.id}'),
+      onPressed:
+          book.isAvailable && !loans.isLoading ? () => _borrow(context) : null,
+      child: const Text('Pinjam'),
     );
   }
 }

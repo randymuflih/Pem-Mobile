@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:perpustakaan_mini/providers/auth_provider.dart';
 import 'package:perpustakaan_mini/providers/book_provider.dart';
+import 'package:perpustakaan_mini/providers/loan_provider.dart';
 import 'package:perpustakaan_mini/repositories/local/local_auth_repository.dart';
 import 'package:perpustakaan_mini/repositories/local/local_book_repository.dart';
+import 'package:perpustakaan_mini/repositories/local/local_loan_repository.dart';
 import 'package:perpustakaan_mini/screens/home_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -21,14 +23,18 @@ Future<void> pumpHome(
   // runAsync: signIn memakai Future.delayed, yang tidak akan selesai di
   // "waktu palsu" widget test kecuali dijalankan dengan waktu sungguhan.
   await tester.runAsync(() => auth.signIn(email, password));
-  final books = BookProvider(LocalBookRepository(latency: Duration.zero))
-    ..updateUser(auth.user);
+  final bookRepository = LocalBookRepository(latency: Duration.zero);
+  final books = BookProvider(bookRepository)..updateUser(auth.user);
+  final loans = LoanProvider(
+    LocalLoanRepository(bookRepository: bookRepository, latency: Duration.zero),
+  )..updateUser(auth.user);
 
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: books),
+        ChangeNotifierProvider.value(value: loans),
       ],
       child: const MaterialApp(home: HomeScreen()),
     ),
@@ -42,7 +48,8 @@ Finder navLabel(String label) => find.descendant(
     );
 
 void main() {
-  testWidgets('anggota hanya melihat menu Katalog dan Profil', (tester) async {
+  testWidgets('anggota melihat menu Katalog, Pinjaman Saya, dan Profil',
+      (tester) async {
     await pumpHome(
       tester,
       email: 'anggota@perpus.com',
@@ -50,16 +57,21 @@ void main() {
     );
 
     expect(navLabel('Katalog'), findsOneWidget);
+    expect(navLabel('Pinjaman Saya'), findsOneWidget);
     expect(navLabel('Profil'), findsOneWidget);
     expect(navLabel('Kelola Buku'), findsNothing);
+    expect(navLabel('Peminjaman'), findsNothing);
   });
 
-  testWidgets('admin melihat menu tambahan Kelola Buku', (tester) async {
+  testWidgets('admin melihat menu tambahan Kelola Buku dan Peminjaman',
+      (tester) async {
     await pumpHome(tester, email: 'admin@perpus.com', password: 'admin123');
 
     expect(navLabel('Katalog'), findsOneWidget);
     expect(navLabel('Kelola Buku'), findsOneWidget);
+    expect(navLabel('Peminjaman'), findsOneWidget);
     expect(navLabel('Profil'), findsOneWidget);
+    expect(navLabel('Pinjaman Saya'), findsNothing);
   });
 
   testWidgets('katalog menampilkan buku dan bisa dicari', (tester) async {

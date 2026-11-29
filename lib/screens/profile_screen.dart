@@ -92,8 +92,9 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('Hak akses'),
                   subtitle: Text(
                     user.isAdmin
-                        ? 'Mengelola data buku dan melihat ringkasan koleksi'
-                        : 'Melihat katalog dan meminjam buku',
+                        ? 'Mengelola data buku, melihat ringkasan koleksi, '
+                            'dan memproses pengembalian semua anggota'
+                        : 'Melihat katalog, meminjam, dan mengembalikan buku',
                   ),
                 ),
               ],
