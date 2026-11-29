@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../models/book.dart';
 import '../../providers/book_provider.dart';
+import '../../utils/book_summary.dart';
 import 'book_form_screen.dart';
 
-/// Kelola buku (khusus admin): tabel buku dengan pencarian dan pagination,
-/// serta tombol tambah, ubah, dan hapus.
+/// Kelola buku (khusus admin): kartu ringkasan koleksi, tabel buku dengan
+/// pencarian, filter stok habis, dan pagination, serta tombol tambah, ubah,
+/// dan hapus.
 ///
 /// Halaman ini hanya muncul di menu admin, tetapi aturan aksesnya tetap
 /// dicek lagi di `BookProvider` sehingga anggota tidak bisa mengubah data
@@ -24,6 +26,7 @@ class ManageBooksScreen extends StatefulWidget {
 class _ManageBooksScreenState extends State<ManageBooksScreen> {
   final _searchController = TextEditingController();
   String _query = ''; // Pencarian khusus tabel ini, terpisah dari Katalog.
+  bool _onlyOutOfStock = false; // Toggle "Hanya stok habis".
   int _rowsPerPage = 5;
 
   @override
@@ -34,11 +37,12 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
 
   /// Buku yang tampil di tabel setelah difilter.
   List<Book> _filter(List<Book> books) {
-    if (_query.isEmpty) return books;
     final q = _query.toLowerCase();
     return books
+        .where((b) => !_onlyOutOfStock || b.available == 0)
         .where(
           (b) =>
+              q.isEmpty ||
               b.title.toLowerCase().contains(q) ||
               b.author.toLowerCase().contains(q),
         )
@@ -93,6 +97,8 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BookProvider>();
+    // Ringkasan dari SEMUA buku: tidak ikut berubah karena filter/pagination.
+    final summary = BookSummary.fromBooks(provider.allBooks);
     final books = _filter(provider.allBooks);
 
     return Scaffold(
@@ -110,6 +116,14 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
           children: [
             if (provider.isLoading) const LinearProgressIndicator(),
+            _SummaryCards(summary: summary),
+            SwitchListTile(
+              key: const Key('only_out_of_stock'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hanya stok habis'),
+              value: _onlyOutOfStock,
+              onChanged: (v) => setState(() => _onlyOutOfStock = v),
+            ),
             TextField(
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v.trim()),
@@ -139,14 +153,16 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
                       ? ''
                       : provider.allBooks.isEmpty
                           ? 'Belum ada buku. Tekan "Tambah" untuk menambah buku.'
-                          : 'Tidak ada buku yang cocok.',
+                          : _onlyOutOfStock && _query.isEmpty
+                              ? 'Tidak ada buku yang stoknya habis.'
+                              : 'Tidak ada buku yang cocok.',
                   textAlign: TextAlign.center,
                 ),
               )
             else
               PaginatedDataTable(
                 // key berubah saat filter berubah -> kembali ke halaman 1.
-                key: ValueKey(_query),
+                key: ValueKey('$_query|$_onlyOutOfStock'),
                 rowsPerPage: _rowsPerPage,
                 availableRowsPerPage: const [5, 10, 20],
                 onRowsPerPageChanged: (v) =>
@@ -166,6 +182,104 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
                   onDelete: _confirmDelete,
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 4 kartu ringkasan koleksi di atas tabel.
+/// Layar sempit (HP): 2 kolom. Layar lebar: 4 kartu sebaris.
+class _SummaryCards extends StatelessWidget {
+  const _SummaryCards({required this.summary});
+
+  final BookSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [
+      _SummaryCard(
+        key: const Key('summary_titles'),
+        icon: Icons.menu_book_outlined,
+        label: 'Judul buku',
+        value: summary.titles,
+      ),
+      _SummaryCard(
+        key: const Key('summary_copies'),
+        icon: Icons.inventory_2_outlined,
+        label: 'Eksemplar',
+        value: summary.copies,
+      ),
+      _SummaryCard(
+        key: const Key('summary_borrowed'),
+        icon: Icons.outbox_outlined,
+        label: 'Sedang dipinjam',
+        value: summary.borrowed,
+      ),
+      _SummaryCard(
+        key: const Key('summary_out_of_stock'),
+        icon: Icons.warning_amber_rounded,
+        label: 'Stok habis',
+        value: summary.outOfStock,
+        highlight: summary.outOfStock > 0,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 8.0;
+        final perRow = constraints.maxWidth >= 600 ? 4 : 2;
+        final width = (constraints.maxWidth - spacing * (perRow - 1)) / perRow;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final card in cards) SizedBox(width: width, child: card),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final int value;
+
+  /// true = diberi warna peringatan (dipakai untuk "Stok habis" > 0).
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = highlight ? scheme.onErrorContainer : scheme.onSurface;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: highlight ? scheme.errorContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(height: 8),
+            Text(
+              '$value',
+              style: textTheme.headlineSmall?.copyWith(color: color),
+            ),
+            Text(label, style: textTheme.bodySmall?.copyWith(color: color)),
           ],
         ),
       ),

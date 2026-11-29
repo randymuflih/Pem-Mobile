@@ -187,4 +187,87 @@ void main() {
       findsOneWidget,
     );
   });
+
+  summaryTests();
+}
+
+// ---------------------------------------------------------------------------
+// Ringkasan koleksi dan toggle "Hanya stok habis"
+// ---------------------------------------------------------------------------
+
+/// 7 buku: 2 stok habis. Total eksemplar 3+1+1*5 = 9, dipinjam 3+1 = 4.
+final summaryBooks = [
+  const Book(id: 's1', title: 'Habis A', author: 'P', stock: 3, available: 0),
+  const Book(id: 's2', title: 'Habis B', author: 'P', stock: 1, available: 0),
+  for (var i = 3; i <= 7; i++)
+    Book(id: 's$i', title: 'Ada $i', author: 'Q', stock: 1, available: 1),
+];
+
+Finder cardValue(String key, String value) => find.descendant(
+      of: find.byKey(Key(key)),
+      matching: find.text(value),
+    );
+
+void expectSummary(int titles, int copies, int borrowed, int outOfStock) {
+  expect(cardValue('summary_titles', '$titles'), findsOneWidget);
+  expect(cardValue('summary_copies', '$copies'), findsOneWidget);
+  expect(cardValue('summary_borrowed', '$borrowed'), findsOneWidget);
+  expect(cardValue('summary_out_of_stock', '$outOfStock'), findsOneWidget);
+}
+
+void summaryTests() {
+  testWidgets('4 kartu ringkasan menghitung dari semua buku', (tester) async {
+    await pumpManage(tester, books: summaryBooks);
+
+    expect(find.text('Judul buku'), findsOneWidget);
+    expect(find.text('Eksemplar'), findsOneWidget);
+    expect(find.text('Sedang dipinjam'), findsOneWidget);
+    expect(find.text('Stok habis'), findsOneWidget);
+    expectSummary(7, 9, 4, 2);
+  });
+
+  testWidgets('angka ringkasan tidak berubah karena filter atau pagination',
+      (tester) async {
+    await pumpManage(tester, books: summaryBooks);
+
+    await tester.enterText(find.byType(TextField), 'Ada 3');
+    await tester.pumpAndSettle();
+    expectSummary(7, 9, 4, 2);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+    expectSummary(7, 9, 4, 2);
+
+    await tester.tap(find.byKey(const Key('only_out_of_stock')));
+    await tester.pumpAndSettle();
+    expectSummary(7, 9, 4, 2);
+  });
+
+  testWidgets('toggle "Hanya stok habis" hanya menampilkan available = 0',
+      (tester) async {
+    await pumpManage(tester, books: summaryBooks);
+
+    await tester.tap(find.byKey(const Key('only_out_of_stock')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Habis A'), findsOneWidget);
+    expect(find.text('Habis B'), findsOneWidget);
+    expect(find.text('Ada 3'), findsNothing);
+
+    // Dimatikan lagi: semua buku kembali tampil.
+    await tester.tap(find.byKey(const Key('only_out_of_stock')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ada 3'), findsOneWidget);
+  });
+
+  testWidgets('pesan jika tidak ada buku yang stoknya habis', (tester) async {
+    await pumpManage(tester); // freeBook & borrowedBook, keduanya masih ada
+
+    await tester.tap(find.byKey(const Key('only_out_of_stock')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada buku yang stoknya habis.'), findsOneWidget);
+  });
 }
