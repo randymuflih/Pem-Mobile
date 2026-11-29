@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// Security Rules Firestore untuk Perpustakaan Mini.
+//
+// Aplikasi sudah membatasi akses lewat tampilan dan provider, tetapi aturan
+// di sini adalah penjaga terakhir di sisi server: permintaan yang melanggar
+// aturan langsung ditolak Firestore, walaupun dikirim tanpa lewat aplikasi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------ Helper
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Field yang berubah antara data lama dan data baru.
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ------------------------------------------------------------ users/{uid}
+    // { name, email, role }
+
+    match /users/{uid} {
+      // Pengguna membaca profilnya sendiri, admin membaca semua.
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Daftar akun: hanya untuk diri sendiri dan role wajib 'member'.
+      // Role admin hanya bisa diberikan lewat Firebase Console.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role'])
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.role == 'member';
+
+      // Profil dan role tidak bisa diubah atau dihapus dari aplikasi.
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------ books/{id}
+    // { title, author, stock, available }
+
+    match /books/{bookId} {
+      function validBook(data) {
+        return data.keys().hasOnly(['title', 'author', 'stock', 'available'])
+          && data.title is string && data.title.size() > 0
+          && data.author is string && data.author.size() > 0
+          && data.stock is int && data.stock >= 0
+          && data.available is int
+          && data.available >= 0 && data.available <= data.stock;
+      }
+
+      // Katalog bisa dilihat semua pengguna yang sudah login.
+      allow read: if signedIn();
+
+      // Tambah buku (khusus admin): semua eksemplar tersedia.
+      allow create: if isAdmin()
+        && validBook(request.resource.data)
+        && request.resource.data.available == request.resource.data.stock;
+
+      // Admin boleh mengubah data buku.
+      // Anggota hanya boleh mengubah `available` sebanyak 1 saat meminjam
+      // atau mengembalikan buku.
+      allow update: if validBook(request.resource.data) && (
+        isAdmin()
+        || (signedIn()
+          && changedKeys().hasOnly(['available'])
+          && (request.resource.data.available == resource.data.available - 1
+            || request.resource.data.available == resource.data.available + 1))
+      );
+
+      // Hapus buku (khusus admin) hanya jika tidak ada yang sedang dipinjam.
+      allow delete: if isAdmin()
+        && resource.data.available == resource.data.stock;
+    }
+
+    // ------------------------------------------------------------ loans/{id}
+    // { book_id, book_title, user_id, user_name, borrowed_at, returned_at }
+
+    match /loans/{loanId} {
+      function bookPath(id) {
+        return /databases/$(database)/documents/books/$(id);
+      }
+
+      // Anggota hanya membaca pinjamannya sendiri, admin membaca semua.
+      allow read: if signedIn()
+        && (resource.data.user_id == request.auth.uid || isAdmin());
+
+      // Pinjam buku: hanya anggota, atas nama diri sendiri, dan stok buku
+      // harus berkurang 1 dalam transaction yang sama.
+      allow create: if signedIn()
+        && !isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['book_id', 'book_title', 'user_id', 'user_name', 'borrowed_at', 'returned_at'])
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.book_id is string
+        && request.resource.data.borrowed_at is string
+        && request.resource.data.returned_at == null
+        && getAfter(bookPath(request.resource.data.book_id)).data.available
+          == get(bookPath(request.resource.data.book_id)).data.available - 1;
+
+      // Kembalikan buku: pemilik pinjaman atau admin, hanya mengisi
+      // `returned_at` satu kali.
+      allow update: if signedIn()
+        && (resource.data.user_id == request.auth.uid || isAdmin())
+        && resource.data.returned_at == null
+        && changedKeys().hasOnly(['returned_at'])
+        && request.resource.data.returned_at is string;
+
+      // Riwayat peminjaman tidak bisa dihapus.
+      allow delete: if false;
+    }
+  }
+}
