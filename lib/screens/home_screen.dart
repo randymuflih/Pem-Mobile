@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import 'admin/manage_books_screen.dart';
 import 'catalog_screen.dart';
 import 'profile_screen.dart';
 
@@ -52,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.edit_note_outlined,
           selectedIcon: Icons.edit_note,
           label: 'Kelola Buku',
-          page: _ComingSoon(title: 'Kelola Buku'),
+          page: ManageBooksScreen(),
         ),
       const _MenuItem(
         icon: Icons.person_outline,
@@ -91,21 +92,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Halaman sementara untuk menu admin yang belum dibuat.
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: const Center(child: Text('Segera hadir')),
     );
   }
 }
