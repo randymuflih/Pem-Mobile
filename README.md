@@ -14,7 +14,8 @@ dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 | Profil: nama, email, role, dan logout | ✓ | ✓ |
 | Kelola buku: tambah, ubah, hapus | | ✓ |
 | Ringkasan koleksi dan filter "Hanya stok habis" | | ✓ |
-| Isi otomatis judul dan penulis dari API Open Library | | ✓ |
+| Isi otomatis judul, penulis, dan sampul dari API Open Library | | ✓ |
+| Sampul buku di katalog | ✓ | ✓ |
 | Pinjam dan kembalikan buku | dalam pengerjaan | |
 
 Aturan yang dijaga aplikasi:
@@ -89,6 +90,7 @@ lib/
 │   ├── catalog_screen.dart
 │   └── profile_screen.dart
 ├── services/               # Akses API luar (Open Library)
+├── widgets/                # Widget yang dipakai ulang (sampul buku)
 └── utils/                  # Validasi form, perhitungan ringkasan koleksi
 test/
 ├── unit/                   # Test model, provider, dan ringkasan koleksi

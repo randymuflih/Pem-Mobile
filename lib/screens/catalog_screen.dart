@@ -5,6 +5,7 @@ import '../models/book.dart';
 import '../providers/auth_provider.dart';
 import '../providers/book_provider.dart';
 import '../providers/loan_provider.dart';
+import '../widgets/book_cover.dart';
 
 /// Katalog buku: daftar semua buku beserta stok yang tersedia.
 /// Bisa dibuka oleh admin maupun anggota. Tombol Pinjam hanya untuk anggota.
@@ -130,11 +131,7 @@ class _BookTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final available = book.isAvailable;
-    final leading = CircleAvatar(
-      backgroundColor: scheme.primaryContainer,
-      foregroundColor: scheme.onPrimaryContainer,
-      child: const Icon(Icons.book),
-    );
+    final leading = BookCover(url: book.coverUrl);
 
     if (action != null) {
       // Anggota: stok pindah ke baris kedua supaya ada tempat untuk tombol.

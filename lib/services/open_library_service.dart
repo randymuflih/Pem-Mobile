@@ -14,6 +14,29 @@ typedef OpenLibraryBook = ({
   int? coverId,
 });
 
+/// Ukuran gambar sampul yang disediakan Open Library.
+///
+/// *Enhanced enum*: setiap nilai enum membawa data (kode huruf di URL).
+enum CoverSize {
+  small('S'),
+  medium('M'),
+  large('L');
+
+  const CoverSize(this.code);
+
+  /// Huruf ukuran di alamat gambar, misalnya `...-M.jpg`.
+  final String code;
+}
+
+/// *Extension method* pada record [OpenLibraryBook]: menambah fungsi baru
+/// tanpa mengubah tipe aslinya.
+extension OpenLibraryBookCover on OpenLibraryBook {
+  /// Alamat gambar sampul, atau `null` jika buku tidak punya sampul.
+  String? coverUrl([CoverSize size = CoverSize.medium]) => coverId == null
+      ? null
+      : 'https://covers.openlibrary.org/b/id/$coverId-${size.code}.jpg';
+}
+
 /// Hasil pencarian ke Open Library.
 ///
 /// Memakai *sealed class* (fitur Dart 3): kemungkinan hasilnya hanya tiga

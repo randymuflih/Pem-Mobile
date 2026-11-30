@@ -45,16 +45,24 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------ books/{id}
-    // { title, author, stock, available }
+    // { title, author, stock, available, cover_url? }
 
     match /books/{bookId} {
       function validBook(data) {
-        return data.keys().hasOnly(['title', 'author', 'stock', 'available'])
+        return data.keys().hasOnly(['title', 'author', 'stock', 'available', 'cover_url'])
           && data.title is string && data.title.size() > 0
           && data.author is string && data.author.size() > 0
           && data.stock is int && data.stock >= 0
           && data.available is int
-          && data.available >= 0 && data.available <= data.stock;
+          && data.available >= 0 && data.available <= data.stock
+          && (!('cover_url' in data) || validCover(data.cover_url));
+      }
+
+      // Sampul (opsional) hanya boleh gambar dari Open Library,
+      // supaya tidak bisa diisi alamat situs lain.
+      function validCover(url) {
+        return url is string
+          && url.matches('https://covers[.]openlibrary[.]org/b/id/[0-9]+-[SML][.]jpg');
       }
 
       // Katalog bisa dilihat semua pengguna yang sudah login.

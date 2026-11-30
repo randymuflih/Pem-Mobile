@@ -56,4 +56,31 @@ void main() {
     expect(
         loan.copyWith(returnedAt: DateTime(2026, 11, 25)).isReturned, isTrue);
   });
+
+  group('Book.coverUrl', () {
+    const cover = 'https://covers.openlibrary.org/b/id/1-M.jpg';
+    const book = Book(
+      id: 'b1',
+      title: 'A',
+      author: 'B',
+      stock: 1,
+      available: 1,
+      coverUrl: cover,
+    );
+
+    test('disimpan sebagai cover_url dan dibaca kembali', () {
+      expect(book.toMap()['cover_url'], cover);
+      expect(Book.fromMap(book.toMap()).coverUrl, cover);
+    });
+
+    test('tidak ditulis ke Map jika kosong', () {
+      final noCover = book.copyWith(removeCover: true);
+      expect(noCover.coverUrl, isNull);
+      expect(noCover.toMap().containsKey('cover_url'), isFalse);
+    });
+
+    test('copyWith tanpa coverUrl mempertahankan sampul', () {
+      expect(book.copyWith(title: 'Baru').coverUrl, cover);
+    });
+  });
 }

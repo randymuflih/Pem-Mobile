@@ -59,6 +59,25 @@ void main() {
       expect(updated.available, 4); // 5 - 1 yang sedang dipinjam
     });
 
+    test('sampul disimpan, lalu dihapus dari dokumen', () async {
+      const cover = 'https://covers.openlibrary.org/b/id/7079796-M.jpg';
+      final book = await books.addBook(
+        title: 'Laskar Pelangi',
+        author: 'Andrea Hirata',
+        stock: 1,
+        coverUrl: cover,
+      );
+      final ref = firestore.collection('books').doc(book.id);
+      expect((await ref.get()).data()!['cover_url'], cover);
+      expect((await books.getBook(book.id))!.coverUrl, cover);
+
+      await books.updateBook(book.copyWith(removeCover: true));
+
+      // Field benar-benar hilang, bukan berisi null.
+      expect((await ref.get()).data()!.containsKey('cover_url'), isFalse);
+      expect((await books.getBook(book.id))!.coverUrl, isNull);
+    });
+
     test('deleteBook menghapus dokumen', () async {
       final book = await books.addBook(title: 'A', author: 'B', stock: 1);
       await books.deleteBook(book.id);

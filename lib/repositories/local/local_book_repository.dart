@@ -63,6 +63,7 @@ class LocalBookRepository implements BookRepository {
     required String title,
     required String author,
     required int stock,
+    String? coverUrl,
   }) async {
     await Future.delayed(latency);
     final book = Book(
@@ -71,6 +72,7 @@ class LocalBookRepository implements BookRepository {
       author: author.trim(),
       stock: stock,
       available: stock, // Buku baru: semua eksemplar tersedia.
+      coverUrl: coverUrl,
     );
     _books[book.id] = book;
     return book;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/open_library_service.dart';
+import '../../widgets/book_cover.dart';
 
 /// Membuka lembar pencarian Open Library dari bawah layar.
 ///
@@ -136,7 +137,7 @@ class _OpenLibrarySearchSheetState extends State<OpenLibrarySearchSheet> {
           itemBuilder: (context, index) {
             final book = books[index];
             return ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
+              leading: BookCover(url: book.coverUrl(CoverSize.small)),
               title: Text(book.title),
               subtitle: Text(
                 book.year == null

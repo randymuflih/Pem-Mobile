@@ -74,25 +74,33 @@ class BookProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Menambah buku baru (khusus admin).
+  /// Menambah buku baru (khusus admin). [coverUrl] boleh kosong.
   Future<bool> addBook({
     required String title,
     required String author,
     required int stock,
+    String? coverUrl,
   }) async {
     if (!_ensureAdmin()) return false;
     return _mutate(() async {
-      await _repository.addBook(title: title, author: author, stock: stock);
+      await _repository.addBook(
+        title: title,
+        author: author,
+        stock: stock,
+        coverUrl: coverUrl,
+      );
     });
   }
 
   /// Mengubah data buku (khusus admin).
   /// Stok baru tidak boleh lebih kecil dari jumlah yang sedang dipinjam.
+  /// [coverUrl] adalah sampul baru; `null` berarti buku tanpa sampul.
   Future<bool> updateBook(
     Book book, {
     required String title,
     required String author,
     required int stock,
+    String? coverUrl,
   }) async {
     if (!_ensureAdmin()) return false;
     final borrowed = book.stock - book.available;
@@ -109,6 +117,8 @@ class BookProvider extends ChangeNotifier {
           author: author.trim(),
           stock: stock,
           available: stock - borrowed,
+          coverUrl: coverUrl,
+          removeCover: coverUrl == null,
         ),
       );
     });

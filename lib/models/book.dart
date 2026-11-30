@@ -10,12 +10,16 @@ class Book {
   /// Jumlah eksemplar yang sedang tersedia (belum dipinjam).
   final int available;
 
+  /// Alamat gambar sampul (dari Open Library). `null` jika tidak ada sampul.
+  final String? coverUrl;
+
   const Book({
     required this.id,
     required this.title,
     required this.author,
     required this.stock,
     required this.available,
+    this.coverUrl,
   });
 
   /// `true` jika masih ada eksemplar yang bisa dipinjam.
@@ -24,11 +28,16 @@ class Book {
   /// Membuat salinan buku dengan beberapa nilai yang diubah.
   /// Objek [Book] bersifat immutable (tidak bisa diubah langsung),
   /// jadi perubahan data selalu dilakukan dengan membuat objek baru.
+  ///
+  /// [removeCover] menghapus sampul, karena `coverUrl: null` berarti
+  /// "tidak diubah", bukan "dikosongkan".
   Book copyWith({
     String? title,
     String? author,
     int? stock,
     int? available,
+    String? coverUrl,
+    bool removeCover = false,
   }) {
     return Book(
       id: id,
@@ -36,6 +45,7 @@ class Book {
       author: author ?? this.author,
       stock: stock ?? this.stock,
       available: available ?? this.available,
+      coverUrl: removeCover ? null : coverUrl ?? this.coverUrl,
     );
   }
 
@@ -47,6 +57,7 @@ class Book {
       author: map['author'] as String,
       stock: map['stock'] as int,
       available: map['available'] as int,
+      coverUrl: map['cover_url'] as String?,
     );
   }
 
@@ -58,6 +69,8 @@ class Book {
       'author': author,
       'stock': stock,
       'available': available,
+      // Field sampul hanya disimpan jika ada.
+      if (coverUrl != null) 'cover_url': coverUrl,
     };
   }
 }

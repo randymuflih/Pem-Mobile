@@ -9,10 +9,12 @@ abstract class BookRepository {
   Future<Book?> getBook(String id);
 
   /// Menambah buku baru. Jumlah tersedia awal sama dengan [stock].
+  /// [coverUrl] boleh kosong jika buku tidak punya sampul.
   Future<Book> addBook({
     required String title,
     required String author,
     required int stock,
+    String? coverUrl,
   });
 
   /// Menyimpan perubahan data buku.

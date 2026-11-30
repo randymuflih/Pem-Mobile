@@ -7,7 +7,7 @@ import '../book_repository.dart';
 ///
 /// Setiap buku disimpan sebagai satu dokumen di koleksi `books`:
 /// ```
-/// books/{id}: { title, author, stock, available }
+/// books/{id}: { title, author, stock, available, cover_url? }
 /// ```
 /// ID dokumen dibuat otomatis oleh Firestore.
 class FirestoreBookRepository implements BookRepository {
@@ -39,18 +39,20 @@ class FirestoreBookRepository implements BookRepository {
     required String title,
     required String author,
     required int stock,
+    String? coverUrl,
   }) async {
-    final data = {
+    final data = <String, dynamic>{
       'title': title.trim(),
       'author': author.trim(),
       'stock': stock,
       'available': stock, // Buku baru: semua eksemplar tersedia.
+      if (coverUrl != null) 'cover_url': coverUrl,
     };
     final ref = await _books.add(data);
     return Book.fromMap({'id': ref.id, ...data});
   }
 
-  /// Menyimpan perubahan judul, penulis, dan stok.
+  /// Menyimpan perubahan judul, penulis, stok, dan sampul.
   ///
   /// Memakai transaction: jumlah yang sedang dipinjam dihitung ulang dari
   /// data terbaru di server, karena bisa saja ada anggota yang meminjam
@@ -70,8 +72,15 @@ class FirestoreBookRepository implements BookRepository {
         author: book.author,
         stock: stock,
         available: stock - borrowed,
+        coverUrl: book.coverUrl,
+        removeCover: book.coverUrl == null,
       );
-      transaction.update(ref, _toData(updated));
+      transaction.update(ref, {
+        ..._toData(updated),
+        // `update` hanya mengganti field yang dikirim, jadi sampul yang
+        // dihapus harus dihapus juga dari dokumen secara eksplisit.
+        if (updated.coverUrl == null) 'cover_url': FieldValue.delete(),
+      });
       return updated;
     });
   }

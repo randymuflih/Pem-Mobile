@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../models/book.dart';
 import '../../providers/book_provider.dart';
+import '../../services/open_library_service.dart';
 import '../../utils/validators.dart';
+import '../../widgets/book_cover.dart';
 import 'open_library_search_sheet.dart';
 
 /// Form tambah / ubah buku (khusus admin).
@@ -27,6 +29,9 @@ class _BookFormScreenState extends State<BookFormScreen> {
   late final TextEditingController _stockController;
   bool _saving = false;
 
+  /// Sampul buku. Terisi saat memilih buku dari Open Library.
+  String? _coverUrl;
+
   bool get _isEdit => widget.book != null;
 
   /// Jumlah eksemplar yang sedang dipinjam. Stok baru tidak boleh di bawah ini.
@@ -38,6 +43,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
   @override
   void initState() {
     super.initState();
+    _coverUrl = widget.book?.coverUrl;
     _titleController = TextEditingController(text: widget.book?.title);
     _authorController = TextEditingController(text: widget.book?.author);
     _stockController = TextEditingController(
@@ -65,7 +71,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
   }
 
   /// Membuka pencarian Open Library memakai judul yang sudah diketik.
-  /// Buku yang dipilih langsung mengisi kolom judul dan penulis.
+  /// Buku yang dipilih langsung mengisi kolom judul, penulis, dan sampul.
   Future<void> _searchOpenLibrary() async {
     final picked = await showOpenLibrarySearch(
       context,
@@ -75,6 +81,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
     setState(() {
       _titleController.text = picked.title;
       _authorController.text = picked.author;
+      _coverUrl = picked.coverUrl();
     });
   }
 
@@ -96,8 +103,14 @@ class _BookFormScreenState extends State<BookFormScreen> {
             title: title,
             author: author,
             stock: stock,
+            coverUrl: _coverUrl,
           )
-        : await provider.addBook(title: title, author: author, stock: stock);
+        : await provider.addBook(
+            title: title,
+            author: author,
+            stock: stock,
+            coverUrl: _coverUrl,
+          );
 
     if (!mounted) return;
     setState(() => _saving = false);
@@ -136,6 +149,13 @@ class _BookFormScreenState extends State<BookFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_coverUrl != null) ...[
+                      _CoverPreview(
+                        url: _coverUrl!,
+                        onRemove: () => setState(() => _coverUrl = null),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
                       key: const Key('book_title'),
                       controller: _titleController,
@@ -206,6 +226,31 @@ class _BookFormScreenState extends State<BookFormScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pratinjau sampul di atas form, dengan tombol untuk menghapusnya.
+class _CoverPreview extends StatelessWidget {
+  const _CoverPreview({required this.url, required this.onRemove});
+
+  final String url;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        BookCover(url: url, width: 64),
+        const SizedBox(width: 16),
+        const Expanded(child: Text('Sampul dari Open Library')),
+        TextButton.icon(
+          key: const Key('remove_cover'),
+          onPressed: onRemove,
+          icon: const Icon(Icons.close),
+          label: const Text('Hapus'),
+        ),
+      ],
     );
   }
 }

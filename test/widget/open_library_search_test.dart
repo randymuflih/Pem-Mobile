@@ -28,12 +28,13 @@ final laskarBody = jsonEncode({
       'title': 'Laskar Pelangi',
       'author_name': ['Andrea Hirata'],
       'first_publish_year': 2005,
+      'cover_i': 7079796,
     },
   ],
 });
 
 /// Menampilkan form Tambah Buku dengan Open Library palsu ([handler]).
-Future<void> pumpForm(
+Future<BookProvider> pumpForm(
   WidgetTester tester, {
   required MockClientHandler handler,
 }) async {
@@ -51,6 +52,7 @@ Future<void> pumpForm(
       child: const MaterialApp(home: BookFormScreen()),
     ),
   );
+  return books;
 }
 
 TextField field(WidgetTester tester, String key) =>
@@ -76,12 +78,50 @@ void main() {
     expect(queries, ['laskar']);
     expect(find.text('Andrea Hirata · 2005'), findsOneWidget);
 
-    await tester.tap(find.text('Laskar Pelangi'));
+    await tester.tap(find.widgetWithText(ListTile, 'Laskar Pelangi'));
     await tester.pumpAndSettle();
 
     expect(find.byType(BottomSheet), findsNothing);
     expect(field(tester, 'book_title').controller!.text, 'Laskar Pelangi');
     expect(field(tester, 'book_author').controller!.text, 'Andrea Hirata');
+  });
+
+  testWidgets('sampul dari Open Library ikut tersimpan dan bisa dihapus',
+      (tester) async {
+    final books = await pumpForm(
+      tester,
+      handler: (_) async => http.Response(laskarBody, 200),
+    );
+    expect(find.byKey(const Key('remove_cover')), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('book_title')), 'laskar');
+    await tester.tap(find.byKey(const Key('open_library_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Laskar Pelangi'));
+    await tester.pumpAndSettle();
+
+    // Pratinjau sampul muncul di atas form.
+    expect(find.text('Sampul dari Open Library'), findsOneWidget);
+
+    // Hapus sampul, lalu pilih lagi dan simpan.
+    await tester.tap(find.byKey(const Key('remove_cover')));
+    await tester.pump();
+    expect(find.text('Sampul dari Open Library'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('open_library_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Laskar Pelangi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_save')));
+    await tester.pumpAndSettle();
+
+    // Data contoh juga punya "Laskar Pelangi"; buku baru ber-ID b-new-*.
+    final saved = books.allBooks.singleWhere((b) => b.id.startsWith('b-new'));
+    expect(saved.title, 'Laskar Pelangi');
+    expect(
+      saved.coverUrl,
+      'https://covers.openlibrary.org/b/id/7079796-M.jpg',
+    );
   });
 
   testWidgets('menampilkan pesan jika buku tidak ditemukan', (tester) async {

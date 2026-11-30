@@ -68,6 +68,21 @@ void main() {
     expect(books.last.year, isNull);
   });
 
+  test('extension coverUrl membentuk alamat sampul per ukuran', () {
+    const withCover = (title: 'A', author: 'B', year: null, coverId: 42);
+    const noCover = (title: 'A', author: 'B', year: null, coverId: null);
+
+    expect(
+      withCover.coverUrl(),
+      'https://covers.openlibrary.org/b/id/42-M.jpg',
+    );
+    expect(
+      withCover.coverUrl(CoverSize.small),
+      'https://covers.openlibrary.org/b/id/42-S.jpg',
+    );
+    expect(noCover.coverUrl(), isNull);
+  });
+
   test('kata kunci kosong tidak memanggil API', () async {
     var called = false;
     final service = OpenLibraryService(
