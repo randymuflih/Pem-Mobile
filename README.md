@@ -3,6 +3,8 @@
 Aplikasi peminjaman buku untuk perpustakaan kecil, dibuat dengan **Flutter**
 dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 
+**Coba langsung (versi web):** https://perpustakaan-mini-b1533.web.app
+
 ## Fitur
 
 | Fitur | Anggota | Admin |
@@ -116,6 +118,19 @@ flutter test test/widget  # widget test saja
 
 Test memakai repository lokal (data di memori), sehingga tidak butuh koneksi
 ke Firebase.
+
+## Deployment
+
+- **Android:** setiap push ke `main`, GitHub Actions menjalankan analyze dan
+  test, lalu membuat APK rilis (unduh dari tab Actions, bagian Artifacts).
+  Push tag `v*` (misalnya `v1.0.0`) juga menerbitkan APK di halaman Releases.
+- **Web:** di-hosting di Firebase Hosting (paket gratis Spark).
+
+```bash
+flutter build web --release
+firebase deploy --only hosting           # unggah build/web
+firebase deploy --only firestore:rules   # unggah Security Rules
+```
 
 ## Tim
 

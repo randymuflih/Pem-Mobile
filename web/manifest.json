@@ -1,11 +1,11 @@
 {
-    "name": "perpustakaan_mini",
-    "short_name": "perpustakaan_mini",
+    "name": "Perpustakaan Mini",
+    "short_name": "Perpustakaan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Aplikasi peminjaman buku perpustakaan dengan Flutter dan Firebase.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
