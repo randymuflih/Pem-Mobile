@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/book.dart';
 import '../../providers/book_provider.dart';
 import '../../utils/validators.dart';
+import 'open_library_search_sheet.dart';
 
 /// Form tambah / ubah buku (khusus admin).
 ///
@@ -61,6 +62,20 @@ class _BookFormScreenState extends State<BookFormScreen> {
       return 'Stok tidak boleh kurang dari jumlah yang dipinjam ($_borrowed)';
     }
     return null;
+  }
+
+  /// Membuka pencarian Open Library memakai judul yang sudah diketik.
+  /// Buku yang dipilih langsung mengisi kolom judul dan penulis.
+  Future<void> _searchOpenLibrary() async {
+    final picked = await showOpenLibrarySearch(
+      context,
+      initialQuery: _titleController.text,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _titleController.text = picked.title;
+      _authorController.text = picked.author;
+    });
   }
 
   /// Dipanggil saat tombol Simpan ditekan.
@@ -126,10 +141,19 @@ class _BookFormScreenState extends State<BookFormScreen> {
                       controller: _titleController,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Judul',
-                        prefixIcon: Icon(Icons.title),
-                        border: OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.title),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          key: const Key('open_library_button'),
+                          tooltip: 'Cari di Open Library',
+                          icon: const Icon(Icons.travel_explore),
+                          onPressed: _saving ? null : _searchOpenLibrary,
+                        ),
+                        helperText: _isEdit
+                            ? null
+                            : 'Ikon kanan: isi otomatis dari Open Library',
                       ),
                       validator: (v) => Validators.required(v, 'Judul'),
                     ),

@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Akses internet untuk Firebase dan API Open Library di build release. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="perpustakaan_mini"
         android:name="${applicationName}"

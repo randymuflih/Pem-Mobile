@@ -14,6 +14,7 @@ dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 | Profil: nama, email, role, dan logout | ✓ | ✓ |
 | Kelola buku: tambah, ubah, hapus | | ✓ |
 | Ringkasan koleksi dan filter "Hanya stok habis" | | ✓ |
+| Isi otomatis judul dan penulis dari API Open Library | | ✓ |
 | Pinjam dan kembalikan buku | dalam pengerjaan | |
 
 Aturan yang dijaga aplikasi:
@@ -66,6 +67,9 @@ buku dengan `available = 0`.
 - [Provider](https://pub.dev/packages/provider) untuk state management
 - Firebase Authentication untuk login dan daftar
 - Cloud Firestore untuk data pengguna (data buku dan peminjaman menyusul)
+- [Open Library API](https://openlibrary.org/developers/api) (open source,
+  gratis, tanpa API key) lewat package [http](https://pub.dev/packages/http)
+  untuk mencari data buku
 
 ## Struktur folder
 
@@ -80,10 +84,11 @@ lib/
 │   └── local/              # Implementasi di memori (untuk testing)
 ├── screens/
 │   ├── auth/               # Login dan daftar
-│   ├── admin/              # Kelola buku dan form buku
+│   ├── admin/              # Kelola buku, form buku, pencarian Open Library
 │   ├── home_screen.dart    # Menu bawah per role
 │   ├── catalog_screen.dart
 │   └── profile_screen.dart
+├── services/               # Akses API luar (Open Library)
 └── utils/                  # Validasi form, perhitungan ringkasan koleksi
 test/
 ├── unit/                   # Test model, provider, dan ringkasan koleksi

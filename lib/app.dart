@@ -9,6 +9,7 @@ import 'repositories/book_repository.dart';
 import 'repositories/loan_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/open_library_service.dart';
 
 /// Widget utama aplikasi.
 ///
@@ -20,11 +21,16 @@ class PerpustakaanApp extends StatelessWidget {
     required this.authRepository,
     required this.bookRepository,
     required this.loanRepository,
+    this.openLibraryService,
   });
 
   final AuthRepository authRepository;
   final BookRepository bookRepository;
   final LoanRepository loanRepository;
+
+  /// Layanan API Open Library. Jika kosong, dibuat otomatis.
+  /// Test bisa memasukkan versi palsu agar tidak butuh internet.
+  final OpenLibraryService? openLibraryService;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +49,11 @@ class PerpustakaanApp extends StatelessWidget {
         ChangeNotifierProxyProvider<AuthProvider, LoanProvider>(
           create: (_) => LoanProvider(loanRepository),
           update: (_, auth, loans) => loans!..updateUser(auth.user),
+        ),
+
+        // Layanan tanpa state: cukup Provider biasa.
+        Provider<OpenLibraryService>(
+          create: (_) => openLibraryService ?? OpenLibraryService(),
         ),
       ],
       child: MaterialApp(
