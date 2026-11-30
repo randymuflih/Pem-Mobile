@@ -15,7 +15,7 @@ dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 | Kelola buku: tambah, ubah, hapus | | ✓ |
 | Ringkasan koleksi dan filter "Hanya stok habis" | | ✓ |
 | Isi otomatis judul, penulis, dan sampul dari API Open Library | | ✓ |
-| Sampul buku di katalog | ✓ | ✓ |
+| Sampul buku di katalog dan tabel Kelola Buku | ✓ | ✓ |
 | Pinjam dan kembalikan buku | dalam pengerjaan | |
 
 Aturan yang dijaga aplikasi:

@@ -9,6 +9,7 @@ import 'package:perpustakaan_mini/models/book.dart';
 import 'package:perpustakaan_mini/providers/book_provider.dart';
 import 'package:perpustakaan_mini/repositories/local/local_book_repository.dart';
 import 'package:perpustakaan_mini/screens/admin/manage_books_screen.dart';
+import 'package:perpustakaan_mini/widgets/book_cover.dart';
 import 'package:provider/provider.dart';
 
 const admin = AppUser(
@@ -75,6 +76,25 @@ void main() {
     expect(find.byType(PaginatedDataTable), findsOneWidget);
     expect(find.text('Buku Bebas'), findsOneWidget);
     expect(find.text('Buku Dipinjam'), findsOneWidget);
+  });
+
+  testWidgets('tabel menampilkan sampul di samping judul', (tester) async {
+    const cover = 'https://covers.openlibrary.org/b/id/7079796-S.jpg';
+    await pumpManage(
+      tester,
+      books: [freeBook.copyWith(coverUrl: cover), borrowedBook],
+    );
+
+    // Satu sampul per baris; buku tanpa sampul memakai ikon buku.
+    expect(find.byType(BookCover), findsNWidgets(2));
+    expect(
+      find.byWidgetPredicate((w) => w is BookCover && w.url == cover),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is BookCover && w.url == null),
+      findsOneWidget,
+    );
   });
 
   testWidgets('pencarian memfilter tabel', (tester) async {

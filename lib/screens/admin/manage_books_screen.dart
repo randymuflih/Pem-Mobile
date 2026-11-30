@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/book.dart';
 import '../../providers/book_provider.dart';
 import '../../utils/book_summary.dart';
+import '../../widgets/book_cover.dart';
 import 'book_form_screen.dart';
 
 /// Kelola buku (khusus admin): kartu ringkasan koleksi, tabel buku dengan
@@ -169,6 +170,9 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
                     setState(() => _rowsPerPage = v ?? _rowsPerPage),
                 showFirstLastButtons: true,
                 columnSpacing: 24,
+                // Baris sedikit lebih tinggi supaya sampul buku muat.
+                dataRowMinHeight: 56,
+                dataRowMaxHeight: 56,
                 columns: const [
                   DataColumn(label: Text('Judul')),
                   DataColumn(label: Text('Penulis')),
@@ -305,7 +309,17 @@ class _BookTableSource extends DataTableSource {
     final book = books[index];
     return DataRow(
       cells: [
-        DataCell(Text(book.title)),
+        // Sampul kecil di samping judul (ikon buku jika tidak ada sampul).
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BookCover(url: book.coverUrl, width: 30),
+              const SizedBox(width: 12),
+              Flexible(child: Text(book.title)),
+            ],
+          ),
+        ),
         DataCell(Text(book.author)),
         DataCell(Text('${book.stock}')),
         DataCell(Text('${book.available}')),
