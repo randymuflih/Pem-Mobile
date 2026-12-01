@@ -16,6 +16,7 @@ dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 | Ringkasan koleksi dan filter "Hanya stok habis" | | ✓ |
 | Isi otomatis judul, penulis, dan sampul dari API Open Library | | ✓ |
 | Sampul buku di katalog dan tabel Kelola Buku | ✓ | ✓ |
+| Notifikasi pengumuman dari admin (Android) | ✓ | ✓ |
 | Pinjam dan kembalikan buku | dalam pengerjaan | |
 
 Aturan yang dijaga aplikasi:
@@ -71,6 +72,8 @@ buku dengan `available = 0`.
 - [Open Library API](https://openlibrary.org/developers/api) (open source,
   gratis, tanpa API key) lewat package [http](https://pub.dev/packages/http)
   untuk mencari data buku
+- Firebase Cloud Messaging untuk push notification pengumuman (topik
+  `pengumuman`, dikirim dari Firebase Console, tetap paket gratis Spark)
 
 ## Struktur folder
 
@@ -89,8 +92,8 @@ lib/
 │   ├── home_screen.dart    # Menu bawah per role
 │   ├── catalog_screen.dart
 │   └── profile_screen.dart
-├── services/               # Akses API luar (Open Library)
-├── widgets/                # Widget yang dipakai ulang (sampul buku)
+├── services/               # Akses API luar (Open Library) dan notifikasi
+├── widgets/                # Widget yang dipakai ulang (sampul, notifikasi)
 └── utils/                  # Validasi form, perhitungan ringkasan koleksi
 test/
 ├── unit/                   # Test model, provider, dan ringkasan koleksi

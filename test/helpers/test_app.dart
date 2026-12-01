@@ -4,9 +4,11 @@ import 'package:perpustakaan_mini/app.dart';
 import 'package:perpustakaan_mini/repositories/local/local_auth_repository.dart';
 import 'package:perpustakaan_mini/repositories/local/local_book_repository.dart';
 import 'package:perpustakaan_mini/repositories/local/local_loan_repository.dart';
+import 'package:perpustakaan_mini/services/notification_service.dart';
 
 /// Membangun aplikasi dengan repository lokal tanpa delay untuk testing.
-Widget buildApp() {
+/// [notifications] menggantikan aliran push notification dari FCM.
+Widget buildApp({Stream<AppNotification>? notifications}) {
   final bookRepository = LocalBookRepository(latency: Duration.zero);
   return PerpustakaanApp(
     authRepository: LocalAuthRepository(latency: Duration.zero),
@@ -15,6 +17,7 @@ Widget buildApp() {
       bookRepository: bookRepository,
       latency: Duration.zero,
     ),
+    notifications: notifications,
   );
 }
 

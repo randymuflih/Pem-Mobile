@@ -1,8 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Akses internet untuk Firebase dan API Open Library di build release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Izin menampilkan notifikasi (wajib diminta di Android 13 ke atas). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="perpustakaan_mini"
+        android:label="Perpustakaan Mini"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -27,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Push notification FCM memakai kanal "pengumuman" (dibuat di
+             MainActivity.kt) dan ikon aplikasi. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="pengumuman" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

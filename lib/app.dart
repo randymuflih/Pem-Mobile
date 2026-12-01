@@ -9,7 +9,12 @@ import 'repositories/book_repository.dart';
 import 'repositories/loan_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/notification_service.dart';
 import 'services/open_library_service.dart';
+import 'widgets/push_notification_listener.dart';
+
+/// Kunci ScaffoldMessenger agar notifikasi bisa ditampilkan di halaman mana pun.
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Widget utama aplikasi.
 ///
@@ -22,6 +27,7 @@ class PerpustakaanApp extends StatelessWidget {
     required this.bookRepository,
     required this.loanRepository,
     this.openLibraryService,
+    this.notifications,
   });
 
   final AuthRepository authRepository;
@@ -31,6 +37,10 @@ class PerpustakaanApp extends StatelessWidget {
   /// Layanan API Open Library. Jika kosong, dibuat otomatis.
   /// Test bisa memasukkan versi palsu agar tidak butuh internet.
   final OpenLibraryService? openLibraryService;
+
+  /// Push notification yang masuk saat aplikasi dibuka.
+  /// `null` jika tidak didukung (web) atau saat testing.
+  final Stream<AppNotification>? notifications;
 
   @override
   Widget build(BuildContext context) {
@@ -59,11 +69,17 @@ class PerpustakaanApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Perpustakaan Mini',
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messengerKey,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
           useMaterial3: true,
         ),
         home: const AuthGate(),
+        builder: (context, child) => PushNotificationListener(
+          notifications: notifications,
+          messengerKey: _messengerKey,
+          child: child!,
+        ),
       ),
     );
   }
