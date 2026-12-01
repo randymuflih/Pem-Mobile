@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import '../models/book.dart';
 import '../providers/auth_provider.dart';
 import '../providers/book_provider.dart';
-import '../providers/loan_provider.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/borrow_button.dart';
+import 'book_detail_screen.dart';
 
 /// Katalog buku: daftar semua buku beserta stok yang tersedia.
 /// Bisa dibuka oleh admin maupun anggota. Tombol Pinjam hanya untuk anggota.
@@ -42,42 +43,79 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final provider = context.watch<BookProvider>();
     final books = provider.books;
 
+    final name = context.select<AuthProvider, String>(
+      (a) => a.user?.name.trim().split(' ').first ?? '',
+    );
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Katalog Buku')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: provider.search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Cari judul atau penulis',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: provider.query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Hapus pencarian',
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          provider.search('');
-                        },
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header: sapaan dan judul halaman.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (name.isNotEmpty)
+                    Text(
+                      'Halo, $name',
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                border: const OutlineInputBorder(),
-                isDense: true,
+                    ),
+                  Text('Katalog Buku', style: textTheme.headlineMedium),
+                ],
               ),
             ),
-          ),
-          if (provider.isLoading) const LinearProgressIndicator(),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: provider.loadBooks,
-              child: _buildList(provider, books),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: TextField(
+                controller: _searchController,
+                onChanged: provider.search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Cari judul atau penulis',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: provider.query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Hapus pencarian',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            provider.search('');
+                          },
+                        ),
+                  // Kolom cari berbentuk pil.
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: const BorderRadius.all(Radius.circular(999)),
+                    borderSide: BorderSide(color: scheme.primary, width: 1.6),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+            if (provider.isLoading) const LinearProgressIndicator(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: provider.loadBooks,
+                child: _buildList(provider, books),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -108,16 +146,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return ListView.separated(
       // Agar tetap bisa ditarik untuk refresh walau daftar pendek.
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       itemCount: books.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, i) => _BookTile(
         book: books[i],
-        action: isAdmin ? null : _BorrowButton(book: books[i]),
+        action: isAdmin ? null : BorrowButton(book: books[i]),
       ),
     );
   }
 }
 
+/// Satu buku di katalog berupa kartu. Diketuk untuk membuka halaman Detail.
 class _BookTile extends StatelessWidget {
   const _BookTile({required this.book, this.action});
 
@@ -130,104 +170,79 @@ class _BookTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final available = book.isAvailable;
-    final leading = BookCover(url: book.coverUrl);
+    final stockText =
+        available ? 'Tersedia ${book.available}/${book.stock}' : 'Habis';
 
-    if (action != null) {
-      // Anggota: stok pindah ke baris kedua supaya ada tempat untuk tombol.
-      return ListTile(
-        leading: leading,
-        title: Text(book.title),
-        subtitle: Text.rich(
-          TextSpan(
+    return Card(
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => BookDetailScreen(book: book)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
             children: [
-              TextSpan(text: '${book.author} · '),
-              TextSpan(
-                text: available
-                    ? 'Tersedia ${book.available}/${book.stock}'
-                    : 'Habis',
-                style: TextStyle(
-                  color: available ? scheme.primary : scheme.error,
-                  fontWeight: FontWeight.w600,
+              BookCover(
+                url: book.coverUrl,
+                width: 56,
+                heroTag: coverHeroTag(book),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book.title,
+                      style: textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      book.author,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    // Anggota: stok tampil di bawah penulis,
+                    // karena sisi kanan dipakai tombol Pinjam.
+                    if (action != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        stockText,
+                        style: textTheme.labelLarge?.copyWith(
+                          color: available ? scheme.primary : scheme.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
+              action ??
+                  Chip(
+                    label: Text(stockText),
+                    backgroundColor: available
+                        ? scheme.primaryContainer
+                        : scheme.errorContainer,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: available
+                          ? scheme.onPrimaryContainer
+                          : scheme.onErrorContainer,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
             ],
           ),
         ),
-        trailing: action,
-      );
-    }
-
-    return ListTile(
-      leading: leading,
-      title: Text(book.title),
-      subtitle: Text(book.author),
-      trailing: Chip(
-        label: Text(
-          available ? 'Tersedia ${book.available}/${book.stock}' : 'Habis',
-        ),
-        backgroundColor:
-            available ? scheme.secondaryContainer : scheme.errorContainer,
-        labelStyle: TextStyle(
-          color:
-              available ? scheme.onSecondaryContainer : scheme.onErrorContainer,
-        ),
-        side: BorderSide.none,
-        visualDensity: VisualDensity.compact,
       ),
-    );
-  }
-}
-
-/// Tombol pinjam untuk anggota. Ada tiga keadaan:
-/// - buku sedang dipinjam user ini : chip "Dipinjam" (tidak bisa pinjam dua kali)
-/// - stok tersedia                 : tombol "Pinjam" aktif
-/// - stok habis                    : tombol "Pinjam" nonaktif
-class _BorrowButton extends StatelessWidget {
-  const _BorrowButton({required this.book});
-
-  final Book book;
-
-  /// Meminjam buku, lalu memuat ulang daftar buku
-  /// agar jumlah "tersedia" langsung berkurang di layar.
-  Future<void> _borrow(BuildContext context) async {
-    // Ambil semua yang butuh context sebelum `await`.
-    final loanProvider = context.read<LoanProvider>();
-    final bookProvider = context.read<BookProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-
-    final success = await loanProvider.borrow(book);
-    // Dimuat ulang juga saat gagal, misalnya stok baru saja habis
-    // karena dipinjam anggota lain.
-    await bookProvider.loadBooks();
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? 'Berhasil meminjam "${book.title}".'
-              : loanProvider.errorMessage ?? 'Gagal meminjam buku.',
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // watch: tombol ikut berubah setelah pinjam/kembali.
-    final loans = context.watch<LoanProvider>();
-
-    if (loans.isBorrowing(book.id)) {
-      return const Chip(
-        label: Text('Dipinjam'),
-        visualDensity: VisualDensity.compact,
-      );
-    }
-    return FilledButton.tonal(
-      key: Key('borrow_${book.id}'),
-      onPressed:
-          book.isAvailable && !loans.isLoading ? () => _borrow(context) : null,
-      child: const Text('Pinjam'),
     );
   }
 }

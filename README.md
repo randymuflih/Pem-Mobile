@@ -11,6 +11,7 @@ dan **Firebase**. Tugas akhir mata kuliah Pemrograman Mobile (kelompok 4 orang).
 |---|:---:|:---:|
 | Daftar akun dan login (Firebase Authentication) | ✓ | ✓ |
 | Katalog buku dengan pencarian judul atau penulis | ✓ | ✓ |
+| Halaman detail buku (sampul besar, stok, tombol pinjam) | ✓ | ✓ |
 | Profil: nama, email, role, dan logout | ✓ | ✓ |
 | Kelola buku: tambah, ubah, hapus | | ✓ |
 | Ringkasan koleksi dan filter "Hanya stok habis" | | ✓ |
@@ -65,7 +66,9 @@ buku dengan `available = 0`.
 
 ## Teknologi
 
-- Flutter (Dart), Material 3
+- Flutter (Dart), Material 3 dengan tema sendiri: warna teal, font
+  [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (lisensi
+  OFL, dibundel di `assets/fonts`), dan mode gelap mengikuti setelan HP
 - [Provider](https://pub.dev/packages/provider) untuk state management
 - Firebase Authentication untuk login dan daftar
 - Cloud Firestore untuk data pengguna (data buku dan peminjaman menyusul)
@@ -91,9 +94,11 @@ lib/
 │   ├── admin/              # Kelola buku, form buku, pencarian Open Library
 │   ├── home_screen.dart    # Menu bawah per role
 │   ├── catalog_screen.dart
+│   ├── book_detail_screen.dart  # Detail buku dan tombol pinjam
 │   └── profile_screen.dart
 ├── services/               # Akses API luar (Open Library) dan notifikasi
-├── widgets/                # Widget yang dipakai ulang (sampul, notifikasi)
+├── theme/                  # AppTheme: warna, font, bentuk komponen
+├── widgets/                # Widget yang dipakai ulang (sampul, tombol pinjam, notifikasi)
 └── utils/                  # Validasi form, perhitungan ringkasan koleksi
 test/
 ├── unit/                   # Test model, provider, dan ringkasan koleksi

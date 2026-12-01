@@ -11,6 +11,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
 import 'services/open_library_service.dart';
+import 'theme/app_theme.dart';
 import 'widgets/push_notification_listener.dart';
 
 /// Kunci ScaffoldMessenger agar notifikasi bisa ditampilkan di halaman mana pun.
@@ -70,10 +71,10 @@ class PerpustakaanApp extends StatelessWidget {
         title: 'Perpustakaan Mini',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: _messengerKey,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-          useMaterial3: true,
-        ),
+        // Tema terang dan gelap; mana yang dipakai mengikuti setelan HP.
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.system,
         home: const AuthGate(),
         builder: (context, child) => PushNotificationListener(
           notifications: notifications,

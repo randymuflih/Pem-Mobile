@@ -97,6 +97,9 @@ void main() {
 
     await tester.tap(navLabel('Profil'));
     await tester.pumpAndSettle();
+    // Tombol Keluar ada di bawah header profil; gulir dulu sampai terlihat.
+    await tester.ensureVisible(find.byIcon(Icons.logout));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.logout));
     await tester.pumpAndSettle();
     // Konfirmasi di dialog.

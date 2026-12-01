@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../../utils/date_format.dart';
+import '../../widgets/book_cover.dart';
 
 /// Halaman daftar peminjaman.
 ///
@@ -43,11 +44,29 @@ class _LoanListScreenState extends State<LoanListScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(isAdmin ? 'Semua Peminjaman' : 'Pinjaman Saya'),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: 'Dipinjam (${provider.activeLoans.length})'),
-              Tab(text: 'Riwayat (${provider.returnedLoans.length})'),
-            ],
+          // Tab bergaya segmented control (gaya pil diatur di AppTheme).
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(64),
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: TabBar(
+                tabs: [
+                  Tab(
+                    height: 40,
+                    text: 'Dipinjam (${provider.activeLoans.length})',
+                  ),
+                  Tab(
+                    height: 40,
+                    text: 'Riwayat (${provider.returnedLoans.length})',
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         body: Column(
@@ -115,6 +134,12 @@ class _LoanList extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.read<LoanProvider>();
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    // Sampul diambil dari data buku, karena data pinjaman hanya menyimpan
+    // id dan judul buku.
+    final covers = {
+      for (final b in context.watch<BookProvider>().allBooks) b.id: b.coverUrl,
+    };
 
     return RefreshIndicator(
       onRefresh: provider.loadLoans,
@@ -134,8 +159,9 @@ class _LoanList extends StatelessWidget {
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               itemCount: loans.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final loan = loans[index];
                 // Baris keterangan; nama peminjam hanya perlu dilihat admin.
@@ -145,31 +171,58 @@ class _LoanList extends StatelessWidget {
                   if (loan.returnedAt != null)
                     'Dikembalikan: ${formatDate(loan.returnedAt!)}',
                 ];
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: loan.isReturned
-                        ? scheme.secondaryContainer
-                        : scheme.tertiaryContainer,
-                    foregroundColor: loan.isReturned
-                        ? scheme.onSecondaryContainer
-                        : scheme.onTertiaryContainer,
-                    child: Icon(
-                      loan.isReturned ? Icons.check : Icons.schedule,
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        BookCover(url: covers[loan.bookId], width: 48),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                loan.bookTitle,
+                                style: textTheme.titleMedium,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                lines.join('\n'),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Tombol Kembalikan hanya untuk pinjaman yang masih
+                        // aktif; riwayat cukup diberi tanda centang.
+                        if (loan.isReturned)
+                          Icon(Icons.check_circle, color: scheme.primary)
+                        else
+                          OutlinedButton(
+                            key: Key('return_${loan.id}'),
+                            onPressed: provider.isLoading
+                                ? null
+                                : () => _return(context, loan),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 14),
+                              side: BorderSide(
+                                color: scheme.primary,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: const Text('Kembalikan'),
+                          ),
+                      ],
                     ),
                   ),
-                  title: Text(loan.bookTitle),
-                  subtitle: Text(lines.join('\n')),
-                  isThreeLine: lines.length > 1,
-                  // Tombol Kembalikan hanya untuk pinjaman yang masih aktif.
-                  trailing: loan.isReturned
-                      ? null
-                      : TextButton(
-                          key: Key('return_${loan.id}'),
-                          onPressed: provider.isLoading
-                              ? null
-                              : () => _return(context, loan),
-                          child: const Text('Kembalikan'),
-                        ),
                 );
               },
             ),

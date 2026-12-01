@@ -164,7 +164,6 @@ class _BookFormScreenState extends State<BookFormScreen> {
                       decoration: InputDecoration(
                         labelText: 'Judul',
                         prefixIcon: const Icon(Icons.title),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           key: const Key('open_library_button'),
                           tooltip: 'Cari di Open Library',
@@ -186,7 +185,6 @@ class _BookFormScreenState extends State<BookFormScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Penulis',
                         prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
                       ),
                       validator: (v) => Validators.required(v, 'Penulis'),
                     ),
@@ -199,7 +197,6 @@ class _BookFormScreenState extends State<BookFormScreen> {
                       decoration: InputDecoration(
                         labelText: 'Stok',
                         prefixIcon: const Icon(Icons.inventory_2_outlined),
-                        border: const OutlineInputBorder(),
                         helperText: _borrowed > 0
                             ? 'Sedang dipinjam: $_borrowed eksemplar'
                             : null,

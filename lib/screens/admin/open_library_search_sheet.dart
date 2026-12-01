@@ -91,7 +91,6 @@ class _OpenLibrarySearchSheetState extends State<OpenLibrarySearchSheet> {
               onSubmitted: (_) => _search(),
               decoration: InputDecoration(
                 hintText: 'Judul, penulis, atau ISBN',
-                border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   key: const Key('open_library_search'),
                   tooltip: 'Cari',

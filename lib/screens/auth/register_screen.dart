@@ -70,7 +70,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Nama Lengkap',
                         prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
                       ),
                       validator: Validators.name,
                     ),
@@ -82,7 +81,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       validator: Validators.email,
                     ),
@@ -94,7 +92,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Password',
                         prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
                       ),
                       validator: Validators.password,
                     ),
@@ -106,7 +103,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Konfirmasi Password',
                         prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
                       ),
                       validator: (value) => value != _passwordController.text
                           ? 'Password tidak sama'

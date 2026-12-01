@@ -141,7 +141,6 @@ class _ManageBooksScreenState extends State<ManageBooksScreen> {
                           setState(() => _query = '');
                         },
                       ),
-                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -232,7 +231,7 @@ class _SummaryCards extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 8.0;
+        const spacing = 12.0;
         final perRow = constraints.maxWidth >= 600 ? 4 : 2;
         final width = (constraints.maxWidth - spacing * (perRow - 1)) / perRow;
         return Wrap(
@@ -270,15 +269,31 @@ class _SummaryCard extends StatelessWidget {
     final color = highlight ? scheme.onErrorContainer : scheme.onSurface;
 
     return Card(
-      margin: EdgeInsets.zero,
       color: highlight ? scheme.errorContainer : null,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(height: 8),
+            // Ikon di dalam kotak berwarna lembut.
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: highlight
+                    ? scheme.onErrorContainer.withValues(alpha: 0.12)
+                    : scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: highlight
+                    ? scheme.onErrorContainer
+                    : scheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
               '$value',
               style: textTheme.headlineSmall?.copyWith(color: color),
